@@ -71,7 +71,7 @@ People encounter unfamiliar objects and places constantly, but conventional visu
 
 ### The product
 
-WTF transforms a photograph into a sourced 45–90 second explainer video and a shareable story page containing its transcript, timeline, interesting facts, citations, and generation provenance.
+WTF transforms a photograph into a rich, sourced visual story page containing generated historical reconstruction plates, a timeline, interesting facts, citations, and generation provenance. A narrated 45–60 second explainer is available inside the page as an optional way to watch the story rather than the product's only or primary output.
 
 The initial product should focus on:
 
@@ -81,7 +81,11 @@ The initial product should focus on:
 - Artifacts and antiques
 - Museum exhibits
 
-For an ordinary object, WTF explains the history of its broader category rather than pretending to know the exact item's personal provenance.
+WTF follows the most specific conceptual identity the photo can support. A readable book leads to that
+exact title and author; a recognizable product can retain its brand, format, size, material, and
+variant. It widens step by step only when visual evidence or reliable research cannot support the
+narrower subject. This specificity never becomes a fabricated claim about the photographed physical
+instance's owner, chain of custody, serial history, or factory journey.
 
 ### User experience
 
@@ -91,7 +95,7 @@ For an ordinary object, WTF explains the history of its broader category rather 
 4. A research agent gathers reputable sources and creates a fact packet.
 5. A verification step rejects unsupported claims.
 6. The user reviews an editable script and storyboard.
-7. Genblaze orchestrates narration, music, historical reconstructions, maps, imagery, animation, and final assembly.
+7. Genblaze orchestrates historical reconstruction imagery, narration, visual story assets, and optional video assembly.
 8. An evaluator checks the finished scenes and retries weak or inconsistent outputs.
 9. WTF publishes the video and a shareable source page.
 
@@ -140,10 +144,10 @@ This makes B2 part of the product's trust and reproducibility model, rather than
 2. Show two models initially disagreeing about its identity.
 3. Resolve the disagreement using visual evidence and user confirmation.
 4. Show the sourced fact packet and editable storyboard.
-5. Generate the mini-documentary.
-6. Show one weak scene failing quality review and being regenerated automatically.
-7. Play the polished final video.
-8. Open the share page and inspect its citations, timeline, media versions, and provenance record in B2.
+5. Reveal the polished visual story page, including generated reconstructions and the historical timeline.
+6. Inspect the citations, uncertainty note, and provenance records stored in B2.
+7. Optionally play the compact narrated explainer embedded inside the story.
+8. Share the microsite with its durable media and manifests.
 
 ## Important Guardrails
 
@@ -163,4 +167,3 @@ This makes B2 part of the product's trust and reproducibility model, rather than
 **Core promise:** A verified mini-documentary from a single photograph.
 
 **Primary audiences:** Curious travelers, museum visitors, educators, parents, collectors, and history enthusiasts.
-

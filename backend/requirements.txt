@@ -1,0 +1,10 @@
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+python-multipart==0.0.20
+python-dotenv==1.1.1
+httpx==0.28.1
+Pillow==11.3.0
+genblaze-core==0.3.7
+genblaze-openai==0.3.3
+genblaze-s3==0.3.6
+genblaze-google==0.3.3
