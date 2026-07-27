@@ -42,6 +42,7 @@
 - The B2 credentials belong to a restricted application key. The Backblaze master key is not deployed to Coolify.
 - `WTF_PUBLIC_BASE_URL=https://wtf.assistedeverything.com`
 - `WTF_OPENAI_MODEL=gpt-4.1-mini`
+- Image inspection, subject verification, and generated-plate review default to `gemini-3.6-flash`.
 - `WTF_DEMO_MODE=0`
 
 ## Update And Deploy Loop
@@ -97,13 +98,13 @@ ssh -A 77.42.94.55 'sudo docker logs --tail 200 api-yfkmxp8bz6q7qq5y5es2us76'
 
 ## Verification Snapshot
 
-- Deployed and verified: 2026-07-24 (conceptual-specificity ladder revision)
+- Deployed and verified: 2026-07-27 (progressive story reveal and Gemini 3.6 Flash inspection)
 - Health response: `{"ok":true,"genblaze":true,"storage":"backblaze-b2","ffmpeg":true}`
 - Restart verification: all three containers returned running/healthy and the generated story remained available from the named volume.
-- Production story smoke: `9d8e6732ff73`, “Reflections Through Time”
-- Story URL: `https://wtf.assistedeverything.com/?story=9d8e6732ff73`
-- Current workflow: OpenAI + Google build a most-specific-to-broadest conceptual subject ladder, prefer a credible exact work/product/variant over a broader vote, widen only when source review requires it, ask for user confirmation on genuine disagreement, verify the scoped script, fan out four image branches across OpenAI and Google, evaluate/retry plates with `AgentLoop`, generate narration, assemble the local FFmpeg video, persist live job events, and publish every finished story to the public directory.
-- Browser verification: all images loaded at non-zero natural dimensions, video reached `readyState=4`, media reported no error, and the browser console had no warnings or errors.
+- Production story smoke: `a78951200c53`, “The Evolution of Armchairs”
+- Story URL: `https://wtf.assistedeverything.com/?story=a78951200c53`
+- Current workflow: OpenAI + Google build a most-specific-to-broadest conceptual subject ladder, prefer a credible exact work/product/variant over a broader vote, widen only when source review requires it, and ask for user confirmation on genuine disagreement. The UI then reveals the first safe identification, verified facts, timeline, source titles, individual visual plates, and narration as each becomes available. It finally assembles the local FFmpeg video, persists live job events, and publishes every finished story to the public directory.
+- Browser verification: the deployed story showed the plain `Technical information` heading, had no console errors, and had no horizontal overflow at either the 1280px desktop viewport or a 390×844 iPhone 12 viewport.
 
 ### Multi-provider production smoke
 
