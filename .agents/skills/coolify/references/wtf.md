@@ -105,6 +105,7 @@ ssh -A 77.42.94.55 'sudo docker logs --tail 200 api-yfkmxp8bz6q7qq5y5es2us76'
 - Production story smoke: `a78951200c53`, “The Evolution of Armchairs”
 - Story URL: `https://wtf.assistedeverything.com/?story=a78951200c53`
 - Current workflow: OpenAI + Google build a most-specific-to-broadest conceptual subject ladder, prefer a credible exact work/product/variant over a broader vote, widen only when source review requires it, and ask for user confirmation on genuine disagreement. The UI then reveals the first safe identification, verified facts, timeline, source titles, individual visual plates, and narration as each becomes available. It finally assembles the local FFmpeg video, persists live job events, and publishes every finished story to the public directory.
+- Completed story pages offer standard native sharing from the header and story introduction, with a copy-link fallback when the Web Share API is unavailable.
 - Browser verification: the deployed story showed the plain `Technical information` heading, had no console errors, and had no horizontal overflow at either the 1280px desktop viewport or a 390×844 iPhone 12 viewport.
 
 ### Multi-provider production smoke

@@ -178,7 +178,8 @@ a { color: inherit; }
 .story-actions { display: flex; gap: 12px; align-items: center; }
 .story-actions button { border: 0; cursor: pointer; }
 .text-button { background: transparent; text-decoration: underline; font-size: 12px; }
-.share-button { background: var(--ink); color: var(--cream); padding: 12px 18px; font-weight: 700; }
+.share-button { min-height: 44px; background: var(--ink); color: var(--cream); padding: 10px 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.share-button svg, .story-share-cta svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .story-hero { display: grid; grid-template-columns: .9fr 1.1fr; min-height: 650px; border-bottom: 1px solid rgba(23,23,19,.18); }
 .story-photo-wrap { position: relative; overflow: hidden; min-height: 560px; background: #222; }
 .story-photo { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; filter: saturate(.78) contrast(1.04); }
@@ -194,6 +195,13 @@ a { color: inherit; }
 .confidence-track { height: 5px; background: #d2cabb; }
 .confidence-track i { display: block; height: 100%; background: var(--orange); }
 .caveat { color: var(--muted); font-size: 11px; line-height: 1.55; margin-top: 12px; }
+.story-share-cta { width: min(100%, 390px); min-height: 64px; margin-top: 28px; border: 1px solid var(--ink); background: transparent; color: var(--ink); padding: 12px 17px; display: grid; grid-template-columns: auto 1fr auto; gap: 13px; align-items: center; text-align: left; cursor: pointer; transition: .2s ease; }
+.story-share-cta:hover { background: var(--ink); color: var(--cream); }
+.story-share-cta span { display: grid; gap: 3px; }
+.story-share-cta strong { font-size: 14px; }
+.story-share-cta small { color: var(--muted); font-size: 10px; }
+.story-share-cta:hover small { color: #c9c2b5; }
+.story-share-cta i { font-size: 22px; font-style: normal; }
 
 .visual-essay { padding: 110px 8vw 125px; background: var(--cream); overflow: hidden; }
 .visual-essay-head { display: grid; grid-template-columns: 1.4fr .65fr; column-gap: 8vw; align-items: end; margin-bottom: 60px; }
@@ -349,6 +357,8 @@ a { color: inherit; }
   .promise-strip, .example-section { padding-left: 24px; padding-right: 24px; }
   .landing-footer, .story-footer { flex-direction: column; align-items: flex-start; }
   .story-actions .text-button { display: none; }
+  .story-actions { gap: 0; }
+  .share-button { min-width: 104px; justify-content: center; }
   .story-intro, .visual-essay, .film-section, .history-grid, .trust-section, .provenance-section { padding-left: 24px; padding-right: 24px; }
   .story-photo-wrap { min-height: 420px; }
   .progressive-photo { min-height: 420px; }

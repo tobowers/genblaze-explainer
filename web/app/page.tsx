@@ -124,6 +124,14 @@ function Confidence({ value }: { value: number }) {
   );
 }
 
+function ShareIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    </svg>
+  );
+}
+
 function ProgressiveStoryView({
   job,
   photoUrl,
@@ -254,21 +262,48 @@ function ProgressiveStoryView({
 }
 
 function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "error">("idle");
+
+  const copyStoryLink = async (url: string) => {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return;
+    }
+    const field = document.createElement("textarea");
+    field.value = url;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    if (!copied) throw new Error("The link could not be copied.");
+  };
+
   const share = async () => {
     const url = `${window.location.origin}/?story=${story.id}`;
+    setShareStatus("idle");
     try {
       if (navigator.share) {
         await navigator.share({ title: story.title, text: story.dek, url });
         return;
       }
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      await copyStoryLink(url);
+      setShareStatus("copied");
+      window.setTimeout(() => setShareStatus("idle"), 1800);
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
+      try {
+        await copyStoryLink(url);
+        setShareStatus("copied");
+        window.setTimeout(() => setShareStatus("idle"), 1800);
+      } catch {
+        setShareStatus("error");
+      }
     }
   };
+  const shareLabel = shareStatus === "copied" ? "Link copied!" : shareStatus === "error" ? "Try sharing again" : "Share";
 
   return (
     <main className="story-page">
@@ -277,7 +312,9 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
         <div className="story-actions">
           <Link className="text-button archive-link" href="/stories">Story directory</Link>
           <button className="text-button" onClick={onReset}>Scan another</button>
-          <button className="share-button" onClick={share}>{copied ? "Link copied" : "Share story"}</button>
+          <button className="share-button" onClick={share} aria-label="Share this story">
+            <ShareIcon /> <span>{shareLabel}</span>
+          </button>
         </div>
       </header>
 
@@ -299,6 +336,11 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
           </div>
           <Confidence value={story.identification.confidence} />
           <p className="caveat">{story.identification.caveat}</p>
+          <button className="story-share-cta" onClick={share}>
+            <ShareIcon />
+            <span><strong>{shareStatus === "copied" ? "Link copied!" : "Share this story"}</strong><small>Send this discovery to someone</small></span>
+            <i>→</i>
+          </button>
         </div>
       </section>
 
