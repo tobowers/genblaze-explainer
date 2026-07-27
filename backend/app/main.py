@@ -38,6 +38,7 @@ MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 JOB_LOCK = threading.RLock()
 JOBS: dict[str, dict[str, Any]] = {}
+GEMINI_INSPECTION_MODEL = os.getenv("WTF_GEMINI_MODEL", "gemini-3.6-flash")
 
 app = FastAPI(title="WTF — What's This From?", version="0.1.0")
 app.add_middleware(
@@ -255,7 +256,7 @@ def identify_photo_google(image_bytes: bytes, media_type: str, context: str) -> 
     key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not key:
         raise RuntimeError("No Gemini API key configured")
-    model = os.getenv("WTF_GEMINI_MODEL", "gemini-2.5-flash")
+    model = GEMINI_INSPECTION_MODEL
     client = genai.Client(api_key=key)
     try:
         response = client.models.generate_content(
@@ -266,8 +267,7 @@ def identify_photo_google(image_bytes: bytes, media_type: str, context: str) -> 
             ],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                temperature=0.2,
-                max_output_tokens=1000,
+                max_output_tokens=4000,
             ),
         )
         return normalize_identification(json_from_model(response.text or "{}"))
@@ -341,13 +341,22 @@ def identify_with_consensus(
         if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
             tasks[pool.submit(identify_photo_google, image_bytes, media_type, context)] = (
                 "Google",
-                os.getenv("WTF_GEMINI_MODEL", "gemini-2.5-flash"),
+                GEMINI_INSPECTION_MODEL,
             )
         for future in as_completed(tasks):
             provider, model = tasks[future]
             try:
                 result = normalize_identification(future.result())
                 candidates.append({"provider": provider, "model": model, "result": result})
+                if story_id and result.get("safety") != "reject":
+                    visible_candidates = [
+                        item for item in candidates if item["result"].get("safety") != "reject"
+                    ]
+                    update_job(
+                        story_id,
+                        candidates=visible_candidates,
+                        live_identification=result,
+                    )
                 if story_id:
                     emit_job_event(
                         story_id,
@@ -447,14 +456,13 @@ def verifier_chat(*, prompt: str, system: str) -> tuple[dict[str, Any], str, str
         try:
             from genblaze_google import chat as google_chat
 
-            model = os.getenv("WTF_GEMINI_MODEL", "gemini-2.5-flash")
+            model = GEMINI_INSPECTION_MODEL
             response = google_chat(
                 model,
                 prompt=prompt,
                 system=system,
                 api_key=google_key,
-                temperature=0.1,
-                max_tokens=1800,
+                max_tokens=4000,
                 response_mime_type="application/json",
             )
             return json_from_model(response.text), "Google", model
@@ -804,7 +812,6 @@ def evaluate_generated_plate(
     visual: dict[str, str],
     category: str,
 ) -> dict[str, Any]:
-    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
     prompt = f"""
 Evaluate this generated historical reconstruction for a public story about {category}.
 Intended caption: {visual['caption']}
@@ -817,28 +824,60 @@ for ordinary artistic interpretation.
 Return JSON only with: passed (boolean), score (0..1), feedback (one actionable sentence), and
 checks (object with subject_match, period_plausible, no_text_or_logos, and visual_quality booleans).
 """.strip()
-    result = genblaze_chat(
-        system="You are a concise visual-quality evaluator for historical editorial imagery.",
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:{mimetypes.guess_type(path.name)[0] or 'image/webp'};base64,{encoded}"
-                        },
-                    },
+    google_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if google_key:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=google_key)
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_INSPECTION_MODEL,
+                contents=[
+                    types.Part.from_bytes(
+                        data=path.read_bytes(),
+                        mime_type=mimetypes.guess_type(path.name)[0] or "image/webp",
+                    ),
+                    prompt,
                 ],
-            }
-        ],
-    )
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    max_output_tokens=3000,
+                ),
+            )
+            result = json_from_model(response.text or "{}")
+        finally:
+            close = getattr(client, "close", None)
+            if callable(close):
+                close()
+        provider = "Google"
+        model = GEMINI_INSPECTION_MODEL
+    else:
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        result = genblaze_chat(
+            system="You are a concise visual-quality evaluator for historical editorial imagery.",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:{mimetypes.guess_type(path.name)[0] or 'image/webp'};base64,{encoded}"
+                            },
+                        },
+                    ],
+                }
+            ],
+        )
+        provider = "OpenAI"
+        model = os.getenv("WTF_OPENAI_MODEL", "gpt-4.1-mini")
     score = max(0.0, min(1.0, float(result.get("score") or 0)))
     result["score"] = score
     result["passed"] = bool(result.get("passed")) and score >= 0.72
-    result["provider"] = "OpenAI"
-    result["model"] = os.getenv("WTF_OPENAI_MODEL", "gpt-4.1-mini")
+    result["provider"] = provider
+    result["model"] = model
     return result
 
 
@@ -1009,6 +1048,7 @@ def generate_story_plate(
         for iteration in result.iterations
     ]
     return {
+        "index": index,
         "label": visual["label"],
         "caption": visual["caption"],
         "alt": visual["alt"],
@@ -1250,6 +1290,31 @@ def optional_event(
         )
 
 
+def progressive_story_payload(
+    story: dict[str, Any],
+    identification: dict[str, Any],
+    sources: list[dict[str, str]],
+) -> dict[str, Any]:
+    """The useful, consumer-facing story fields that can appear before the film is ready."""
+    return {
+        "title": story.get("title"),
+        "dek": story.get("dek"),
+        "category": story.get("category"),
+        "era": story.get("era"),
+        "style": story.get("style"),
+        "narration": story.get("narration"),
+        "timeline": list(story.get("timeline") or []),
+        "facts": list(story.get("facts") or []),
+        "sources": [
+            {key: source[key] for key in ("title", "url", "publisher") if key in source}
+            for source in sources
+        ],
+        "identification": identification,
+        "visual_plates": [],
+        "audio_url": None,
+    }
+
+
 def complete_story(
     *,
     story_id: str,
@@ -1298,6 +1363,21 @@ def complete_story(
             model=source_verification.get("model"),
             detail={"score": source_verification.get("score"), "accepted": len(research_sources)},
         )
+        if get_job(story_id):
+            update_job(
+                story_id,
+                research_preview={
+                    "subject": identification["story_subject"],
+                    "sources": [
+                        {
+                            key: source[key]
+                            for key in ("title", "url", "publisher")
+                            if key in source
+                        }
+                        for source in research_sources
+                    ],
+                },
+            )
 
         story_evaluations: list[dict[str, Any]] = []
         feedback: str | None = None
@@ -1327,6 +1407,31 @@ def complete_story(
             if evaluation["passed"]:
                 break
             feedback = str(evaluation.get("feedback") or "Remove unsupported claims and tighten source grounding.")
+
+    if get_job(story_id) and not get_job(story_id).get("research_preview"):
+        update_job(
+            story_id,
+            research_preview={
+                "subject": identification["story_subject"],
+                "sources": [
+                    {
+                        key: source[key]
+                        for key in ("title", "url", "publisher")
+                        if key in source
+                    }
+                    for source in research_sources
+                ],
+            },
+        )
+    story_preview = progressive_story_payload(story, identification, research_sources)
+    if get_job(story_id):
+        update_job(story_id, story_preview=story_preview)
+        optional_event(
+            story_id,
+            "story",
+            "preview",
+            "The first sourced facts are ready. Media will join them as it finishes.",
+        )
 
     verification_path = story_dir / "research-verification.json"
     _atomic_json(
@@ -1376,7 +1481,30 @@ def complete_story(
             pool.submit(generate_narration, story["narration"], story_dir, story_id, make_sink())
         ] = "narration"
         for future in as_completed(futures):
-            media_results[futures[future]] = future.result()
+            result_key = futures[future]
+            media_results[result_key] = future.result()
+            if result_key.startswith("plate_"):
+                story_preview["visual_plates"] = [
+                    media_results[key]
+                    for key in ("plate_1", "plate_2", "plate_3", "plate_4")
+                    if key in media_results
+                ]
+                optional_event(
+                    story_id,
+                    "media",
+                    "preview",
+                    f"Historical reconstruction {int(result_key.split('_')[1])} is ready to explore.",
+                )
+            elif result_key == "narration":
+                story_preview["audio_url"] = media_results[result_key]["url"]
+                optional_event(
+                    story_id,
+                    "media",
+                    "preview",
+                    "The narrated version is ready while the film finishes rendering.",
+                )
+            if get_job(story_id):
+                update_job(story_id, story_preview=dict(story_preview))
 
     visual_plates = [
         media_results[key]
@@ -1545,6 +1673,9 @@ async def create_story_job(
         "context": context[:400],
         "candidates": [],
         "selected": None,
+        "live_identification": None,
+        "research_preview": None,
+        "story_preview": None,
         "events": [],
         "story_url": None,
         "error": None,

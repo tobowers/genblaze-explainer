@@ -13,6 +13,7 @@ type ProvenanceItem = {
   verified: boolean;
 };
 type VisualPlate = ProvenanceItem & {
+  index?: number;
   label: string;
   caption: string;
   alt: string;
@@ -36,11 +37,29 @@ type Identification = {
 };
 type Candidate = { provider: string; model: string; result: Identification };
 type JobEvent = { id: number; time: string; stage: string; state: string; message: string; provider?: string | null; model?: string | null; detail?: Record<string, unknown> };
+type ResearchPreview = { subject: string; sources: Source[] };
+type StoryPreview = {
+  title?: string;
+  dek?: string;
+  category?: string;
+  era?: string;
+  style?: string | null;
+  narration?: string;
+  timeline: TimelineItem[];
+  facts: string[];
+  sources: Source[];
+  identification: Identification;
+  visual_plates: VisualPlate[];
+  audio_url?: string | null;
+};
 type StoryJob = {
   id: string;
   status: "queued" | "identifying" | "needs_confirmation" | "generating" | "complete" | "error";
   candidates: Candidate[];
   selected?: Identification | null;
+  live_identification?: Identification | null;
+  research_preview?: ResearchPreview | null;
+  story_preview?: StoryPreview | null;
   events: JobEvent[];
   story_url?: string | null;
   error?: string | null;
@@ -102,6 +121,135 @@ function Confidence({ value }: { value: number }) {
       <span className="confidence-track"><i style={{ width: `${percent}%` }} /></span>
       <strong>{percent}%</strong>
     </div>
+  );
+}
+
+function ProgressiveStoryView({
+  job,
+  photoUrl,
+  error,
+  onConfirm,
+  onReset,
+}: {
+  job: StoryJob | null;
+  photoUrl: string | null;
+  error: string;
+  onConfirm: (candidateIndex: number) => Promise<void>;
+  onReset: () => void;
+}) {
+  const identity = job?.selected || job?.live_identification || job?.candidates[0]?.result;
+  const previewStory = job?.story_preview;
+  const latestEvent = job?.events[job.events.length - 1];
+  const latestStage = latestEvent?.stage || "job";
+  const stageOrder = ["job", "identify", "research", "story", "storage", "media", "plates", "narration", "video", "publish"];
+  const progress = Math.max(7, ((stageOrder.indexOf(latestStage) + 1) / stageOrder.length) * 100);
+  const plates = previewStory?.visual_plates || [];
+  const facts = previewStory?.facts || [];
+  const timeline = previewStory?.timeline || [];
+  const sources = job?.research_preview?.sources || previewStory?.sources || [];
+  const subject = previewStory?.title || identity?.story_subject || identity?.object_label;
+
+  return (
+    <main className="progressive-page">
+      <header className="story-nav progressive-nav">
+        <Link className="brand" href="/" aria-label="WTF home"><span>WTF</span><small>WHAT&apos;S THIS FROM?</small></Link>
+        <div className="progressive-nav-status"><i /><span>Building your story live</span></div>
+        <button className="text-button" onClick={onReset}>Start over</button>
+      </header>
+
+      <section className="progressive-hero">
+        <div className="progressive-photo">
+          {photoUrl && <img src={photoUrl} alt="The object being explored" />}
+          <span className="corner-label">YOUR OBJECT</span>
+          <span className="scan-line" />
+        </div>
+        <div className="progressive-intro">
+          <p className="kicker">{identity ? "THE FIRST DISCOVERY" : "LOOKING CLOSELY"}</p>
+          <h1>{subject || "Your first clue is seconds away."}</h1>
+          <p className="progressive-dek">
+            {previewStory?.dek || (identity
+              ? `We found the likely subject. Now we’re following its trail through the historical record.`
+              : "Your photo is in. The first useful clues will appear here while the rest of the story keeps building.")}
+          </p>
+          {identity && <>
+            <div className="story-tags">
+              {identity.specificity_level && <span>{identity.specificity_level.replaceAll("_", " ")}</span>}
+              {identity.specific_identity && <span>{identity.specific_identity}</span>}
+              {previewStory?.era && <span>{previewStory.era}</span>}
+              {previewStory?.style && <span>{previewStory.style}</span>}
+            </div>
+            <Confidence value={identity.confidence} />
+          </>}
+          {job?.status === "needs_confirmation" && <div className="candidate-picker progressive-picker">
+            <p>Which reading matches what you photographed?</p>
+            {job.candidates.map((candidate, index) => <button key={`${candidate.provider}-${index}`} onClick={() => void onConfirm(index)}>
+              <small>{candidate.provider} · {Math.round(candidate.result.confidence * 100)}%</small>
+              <strong>{candidate.result.object_label}</strong>
+              <span>{candidate.result.story_subject}</span>
+            </button>)}
+          </div>}
+        </div>
+      </section>
+
+      <section className="progressive-learning">
+        <div>
+          <p className="kicker">{facts.length ? "LEARN WHILE IT BUILDS" : identity ? "WHAT GAVE IT AWAY" : "OPENING THE STORY"}</p>
+          <h2>{facts.length ? "You already know something worth sharing." : identity ? "The clues in your photograph." : "The page is already here."}</h2>
+        </div>
+        <div className="progressive-fact-grid">
+          {facts.length > 0 ? facts.map((fact, index) => (
+            <article className="progressive-fact" key={fact}><span>0{index + 1}</span><p>{fact}</p></article>
+          )) : identity?.evidence?.length ? identity.evidence.slice(0, 3).map((clue, index) => (
+            <article className="progressive-fact clue" key={clue}><span>0{index + 1}</span><p>{clue}</p></article>
+          )) : [1, 2, 3].map((item) => (
+            <article className="progressive-fact pending" key={item}><span>0{item}</span><p>Following a visual clue…</p></article>
+          ))}
+        </div>
+        {timeline.length > 0 && <ol className="progressive-timeline">
+          {timeline.map((item, index) => <li key={`${item.year}-${index}`}><span>{item.year}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div></li>)}
+        </ol>}
+        {sources.length > 0 && <div className="progressive-sources">
+          <span>{sources.length} SOURCES OPEN</span>
+          <p>{sources.map((source) => source.title).join(" · ")}</p>
+        </div>}
+      </section>
+
+      <section className="progressive-media">
+        <div className="section-heading">
+          <div><p className="kicker">THE PICTURES ARE ARRIVING</p><h2>{plates.length ? `${plates.length} of 4 reconstructions ready.` : "History is taking shape."}</h2></div>
+          <span className="verified-chip">{plates.length ? "New images appear automatically" : "Generating in parallel"}</span>
+        </div>
+        <div className="progressive-plate-grid">
+          {[0, 1, 2, 3].map((index) => {
+            const plate = plates.find((item) => item.index === index) || (plates.every((item) => item.index === undefined) ? plates[index] : undefined);
+            return plate ? <figure key={plate.sha256}>
+              <img src={plate.url} alt={plate.alt} />
+              <figcaption><span>0{index + 1}</span><p>{plate.caption}</p></figcaption>
+            </figure> : <div className="plate-placeholder" key={index}>
+              <span>0{index + 1}</span><i />
+              <p>{previewStory ? "Building this scene…" : "Waiting for the fact-checked story…"}</p>
+            </div>;
+          })}
+        </div>
+        <div className="progressive-film-status">
+          {previewStory?.audio_url ? <>
+            <div><p className="kicker">LISTEN NOW</p><h3>The narration is ready before the film.</h3></div>
+            <audio controls preload="metadata" src={previewStory.audio_url}>Your browser does not support audio playback.</audio>
+          </> : <>
+            <div><p className="kicker">COMING NEXT</p><h3>Narration, then the finished mini-film.</h3></div>
+            <p>The story stays readable while the heavier media finishes in the background.</p>
+          </>}
+        </div>
+      </section>
+
+      <section className="progressive-status">
+        <div><span>{stageNames[latestStage]}</span><strong>{Math.round(progress)}%</strong></div>
+        <div className="stage-track"><i style={{ width: `${job?.status === "needs_confirmation" ? 18 : progress}%` }} /></div>
+        <p>{latestEvent?.message || "Uploading your photo and opening the workflow."}</p>
+        <div className="live-events">{job?.events.slice(-4).map((event) => <div key={event.id}><i className={event.state} /><span>{event.message}</span><small>{event.provider}</small></div>)}</div>
+        {error && <p className="working-error" role="alert">{error}</p>}
+      </section>
+    </main>
   );
 }
 
@@ -231,7 +379,7 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
 
       <section className="provenance-section">
         <div className="provenance-head">
-          <div><p className="kicker">THE RECEIPT</p><h2>Every artifact. Every hash.</h2></div>
+          <div><p className="kicker">FOR DEVELOPERS &amp; JUDGES</p><h2>Technical information</h2></div>
           <div className="b2-badge"><span>B2</span><div><strong>{story.storage}</strong><small>Durable media + manifests</small></div></div>
         </div>
         <div className="provenance-list">
@@ -246,7 +394,7 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
         </div>
         {story.pipeline && <div className="pipeline-inspector">
           <div className="pipeline-title">
-            <div><p className="kicker">GENBLAZE, IN THE OPEN</p><h3>The workflow judged itself.</h3></div>
+            <div><p className="kicker">GENBLAZE PIPELINE</p><h3>Generation workflow</h3></div>
             <span>{story.pipeline.identification_candidates.length} visual reads · {story.pipeline.story_evaluations.length} script check{story.pipeline.story_evaluations.length === 1 ? "" : "s"}</span>
           </div>
           <div className="pipeline-grid">
@@ -289,6 +437,8 @@ export default function Home() {
   const [story, setStory] = useState<Story | null>(null);
   const [job, setJob] = useState<StoryJob | null>(null);
   const [error, setError] = useState("");
+  const jobId = job?.id;
+  const jobStatus = job?.status;
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("story");
@@ -303,7 +453,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!job || !["queued", "identifying", "generating"].includes(job.status)) return;
+    if (!jobId || !jobStatus || !["queued", "identifying", "generating"].includes(jobStatus)) return;
     let active = true;
     let checking = false;
     let timer = 0;
@@ -311,7 +461,7 @@ export default function Home() {
       if (checking) return;
       checking = true;
       try {
-        const response = await fetch(`${apiBase()}/api/story-jobs/${job.id}`, { cache: "no-store" });
+        const response = await fetch(`${apiBase()}/api/story-jobs/${jobId}`, { cache: "no-store" });
         const next = await response.json() as StoryJob;
         if (!response.ok) throw new Error((next as StoryJob & { detail?: string }).detail || "The workflow could not be checked.");
         if (!active) return;
@@ -329,7 +479,7 @@ export default function Home() {
         } else {
           setJob(next); setError("");
         }
-      } catch (reason) {
+      } catch {
         if (active) setError("Still finishing your story — reconnecting automatically…");
       } finally {
         checking = false;
@@ -338,7 +488,7 @@ export default function Home() {
     timer = window.setInterval(() => { void poll(); }, 1100);
     void poll();
     return () => { active = false; window.clearInterval(timer); };
-  }, [job?.id, job?.status]);
+  }, [jobId, jobStatus]);
 
   const objectUrl = useMemo(() => preview, [preview]);
   useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
@@ -411,10 +561,7 @@ export default function Home() {
   };
 
   if (story && status === "done") return <StoryView story={story} onReset={reset} />;
-  const latestEvent = job?.events[job.events.length - 1];
-  const latestStage = latestEvent?.stage || "job";
-  const stageOrder = ["job", "identify", "research", "story", "storage", "media", "plates", "narration", "video", "publish"];
-  const progress = Math.max(7, ((stageOrder.indexOf(latestStage) + 1) / stageOrder.length) * 100);
+  if (status === "working") return <ProgressiveStoryView job={job} photoUrl={preview} error={error} onConfirm={confirmCandidate} onReset={reset} />;
 
   return (
     <main className="landing">
@@ -432,61 +579,38 @@ export default function Home() {
         </div>
 
         <div className="upload-stage">
-          {status === "working" ? (
-            <div className="working-card">
-              {preview && <img src={preview} alt="Object being researched" />}
-              <div className="working-overlay" />
-              <div className="focus-box"><i /><i /><i /><i /></div>
-              <div className="working-copy">
-                <span>LIVE GENBLAZE WORKFLOW · {job?.events.length || 0} EVENTS</span>
-                <h2>{job?.status === "needs_confirmation" ? "One quick judgment." : stageNames[latestStage]}</h2>
-                <p>{latestEvent?.message || "Uploading your photo and opening a durable workflow."}</p>
-                {job?.status === "needs_confirmation" && <div className="candidate-picker">
-                  {job.candidates.map((candidate, index) => <button key={`${candidate.provider}-${index}`} onClick={() => void confirmCandidate(index)}>
-                    <small>{candidate.provider} · {Math.round(candidate.result.confidence * 100)}%</small>
-                    <strong>{candidate.result.object_label}</strong>
-                    <span>{candidate.result.story_subject}</span>
-                  </button>)}
-                </div>}
-                {job?.status !== "needs_confirmation" && <div className="live-events">{job?.events.slice(-3).map((event) => <div key={event.id}><i className={event.state} /><span>{event.message}</span><small>{event.provider}</small></div>)}</div>}
-                <div className="stage-track"><i style={{ width: `${job?.status === "needs_confirmation" ? 18 : progress}%` }} /></div>
-                {error && <p className="working-error" role="alert">{error}</p>}
-              </div>
-            </div>
-          ) : (
-            <div className="upload-card">
-              <div
-                className={`dropzone ${preview ? "has-photo" : ""}`}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={onDrop}
-                onClick={() => inputRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") inputRef.current?.click(); }}
-              >
-                {preview ? (
-                  <><img src={preview} alt="Selected object" /><div className="photo-shade" /><span className="change-photo">Change photo</span></>
-                ) : (
-                  <div className="drop-copy">
-                    <div className="camera-mark"><span>+</span></div>
-                    <h2>What caught your eye?</h2>
-                    <p>Take a photo, or choose one you already have.</p>
-                    <span className="formats">JPG · PNG · WEBP · MAX 12MB</span>
-                  </div>
-                )}
-              </div>
-              <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={onFile} hidden />
-              {file && (
-                <label className="context-field">
-                  <span>Optional context</span>
-                  <input value={context} onChange={(event) => setContext(event.target.value)} placeholder="e.g. Found in a 1950s hotel lobby" maxLength={400} />
-                </label>
+          <div className="upload-card">
+            <div
+              className={`dropzone ${preview ? "has-photo" : ""}`}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={onDrop}
+              onClick={() => inputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") inputRef.current?.click(); }}
+            >
+              {preview ? (
+                <><img src={preview} alt="Selected object" /><div className="photo-shade" /><span className="change-photo">Change photo</span></>
+              ) : (
+                <div className="drop-copy">
+                  <div className="camera-mark"><span>+</span></div>
+                  <h2>What caught your eye?</h2>
+                  <p>Take a photo, or choose one you already have.</p>
+                  <span className="formats">JPG · PNG · WEBP · MAX 12MB</span>
+                </div>
               )}
-              <button className="primary-button" onClick={generate}>{file ? "Take me into its story" : "Choose a photo"}<span>→</span></button>
-              {error && <p className="error-message" role="alert">{error}</p>}
-              <p className="privacy-note">Every finished story joins the public directory.</p>
             </div>
-          )}
+            <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={onFile} hidden />
+            {file && (
+              <label className="context-field">
+                <span>Optional context</span>
+                <input value={context} onChange={(event) => setContext(event.target.value)} placeholder="e.g. Found in a 1950s hotel lobby" maxLength={400} />
+              </label>
+            )}
+            <button className="primary-button" onClick={generate}>{file ? "Take me into its story" : "Choose a photo"}<span>→</span></button>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <p className="privacy-note">Every finished story joins the public directory.</p>
+          </div>
           <div className="tape tape-one" /><div className="tape tape-two" />
         </div>
       </section>

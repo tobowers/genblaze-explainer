@@ -34,7 +34,7 @@ The microsite is the primary output. The video is an optional way to watch the s
 | Backblaze B2 | Durable originals, generated media, JSON records, and provenance manifests |
 | FFmpeg | Lightweight, dependable assembly of the optional narrated explainer |
 
-Current provider roles are deliberately cost-shaped: `gpt-4.1-mini` and `gemini-2.5-flash` handle identification and verification; `gpt-image-1-mini` and `gemini-2.5-flash-image` split the reconstruction plates; `tts-1-hd` narrates; and FFmpeg supplies motion without a per-second video-model bill.
+Current provider roles are deliberately cost-shaped: `gpt-4.1-mini` and `gemini-3.6-flash` handle identification and verification; `gpt-image-1-mini` and `gemini-2.5-flash-image` split the reconstruction plates; `tts-1-hd` narrates; and FFmpeg supplies motion without a per-second video-model bill.
 
 ## Local setup
 
