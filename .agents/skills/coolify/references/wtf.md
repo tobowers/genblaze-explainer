@@ -43,6 +43,7 @@
 - `WTF_PUBLIC_BASE_URL=https://wtf.assistedeverything.com`
 - `WTF_OPENAI_MODEL=gpt-4.1-mini`
 - Image inspection, subject verification, and generated-plate review default to `gemini-3.6-flash`.
+- Google reconstruction plates default to `gemini-3.1-flash-image`.
 - `WTF_DEMO_MODE=0`
 
 ## Update And Deploy Loop

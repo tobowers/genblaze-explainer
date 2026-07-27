@@ -39,6 +39,7 @@ ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 JOB_LOCK = threading.RLock()
 JOBS: dict[str, dict[str, Any]] = {}
 GEMINI_INSPECTION_MODEL = os.getenv("WTF_GEMINI_MODEL", "gemini-3.6-flash")
+GEMINI_IMAGE_MODEL = os.getenv("WTF_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
 
 app = FastAPI(title="WTF — What's This From?", version="0.1.0")
 app.add_middleware(
@@ -950,7 +951,7 @@ def generate_story_plate(
     attempt_paths: dict[int, Path] = {}
     use_google = index % 2 == 1 and bool(os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"))
     generation_provider = "Google" if use_google else "OpenAI"
-    generation_model = "gemini-2.5-flash-image" if use_google else "gpt-image-1-mini"
+    generation_model = GEMINI_IMAGE_MODEL if use_google else "gpt-image-1-mini"
 
     def factory(context: Any) -> Any:
         attempt_dir = attempts_root / f"iteration-{context.iteration + 1}"
@@ -1519,7 +1520,7 @@ def complete_story(
         "completed",
         "The narration and four visual branches have joined the workflow.",
         provider="OpenAI + Google",
-        model="tts-1-hd + gpt-image-1-mini + gemini-2.5-flash-image",
+        model=f"tts-1-hd + gpt-image-1-mini + {GEMINI_IMAGE_MODEL}",
     )
 
     optional_event(story_id, "video", "started", "Rendering the free local mini-documentary from the original and reconstructed plates.")
