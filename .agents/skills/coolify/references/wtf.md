@@ -57,6 +57,7 @@ rsync -az --delete \
   --exclude '.env.*' \
   --exclude '.generated' \
   --exclude '.venv' \
+  --exclude 'videos' \
   --exclude 'node_modules' \
   --exclude 'dist' \
   /Users/tobowers/code/backblaze-hackathon/ \
@@ -99,14 +100,15 @@ ssh -A 77.42.94.55 'sudo docker logs --tail 200 api-yfkmxp8bz6q7qq5y5es2us76'
 
 ## Verification Snapshot
 
-- Deployed and verified: 2026-07-27 (progressive story reveal and Gemini 3.6 Flash inspection)
+- Deployed and verified: 2026-07-28 (submission release, public directory, native sharing, progressive story reveal, and current Gemini models)
 - Health response: `{"ok":true,"genblaze":true,"storage":"backblaze-b2","ffmpeg":true}`
 - Restart verification: all three containers returned running/healthy and the generated story remained available from the named volume.
-- Production story smoke: `a78951200c53`, “The Evolution of Armchairs”
-- Story URL: `https://wtf.assistedeverything.com/?story=a78951200c53`
+- Homepage judge path: the upload card links directly to the finished KAPLA story.
+- Production story smoke: `d83fa6aad669`, “Kapla Wooden Building Blocks”
+- Story URL: `https://wtf.assistedeverything.com/?story=d83fa6aad669`
 - Current workflow: OpenAI + Google build a most-specific-to-broadest conceptual subject ladder, prefer a credible exact work/product/variant over a broader vote, widen only when source review requires it, and ask for user confirmation on genuine disagreement. The UI then reveals the first safe identification, verified facts, timeline, source titles, individual visual plates, and narration as each becomes available. It finally assembles the local FFmpeg video, persists live job events, and publishes every finished story to the public directory.
 - Completed story pages offer standard native sharing from the header and story introduction, with a copy-link fallback when the Web Share API is unavailable.
-- Browser verification: the deployed story showed the plain `Technical information` heading, had no console errors, and had no horizontal overflow at either the 1280px desktop viewport or a 390×844 iPhone 12 viewport.
+- Browser verification: the deployed homepage exposed the finished-story judge path and had no horizontal overflow at a 390×844 iPhone 12 viewport. The completed story showed both Share actions, the plain `Technical information` heading, its generated media, and no mobile horizontal overflow.
 
 ### Multi-provider production smoke
 

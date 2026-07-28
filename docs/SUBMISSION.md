@@ -5,7 +5,7 @@ Use this document as the source of truth when completing the Devpost entry.
 ## Submission links
 
 - **App:** https://wtf.assistedeverything.com
-- **Finished example:** https://wtf.assistedeverything.com/?story=a78951200c53
+- **Finished example:** https://wtf.assistedeverything.com/?story=d83fa6aad669
 - **Public story directory:** https://wtf.assistedeverything.com/stories
 - **Source:** https://github.com/tobowers/genblaze-explainer
 - **Devpost draft:** https://devpost.com/software/wtf-what-s-this-from
@@ -128,7 +128,7 @@ The prepared demo is approximately 2 minutes 30 seconds:
 
 1. **Human hook:** ordinary surroundings are full of discoverable stories.
 2. **Immediate value:** upload one photo and see identification plus sourced facts first.
-3. **Finished result:** tour the armchair visual essay, timeline, facts, and optional film.
+3. **Finished result:** tour the KAPLA visual essay, timeline, facts, and optional film.
 4. **Keep and share:** show the native share action and public directory.
 5. **Genblaze:** show multi-provider orchestration, parallel branches, evaluation, and retries.
 6. **B2:** show the durable artifact ledger, hashes, manifests, and public delivery.
@@ -139,7 +139,7 @@ The prepared demo is approximately 2 minutes 30 seconds:
 
 The fastest no-cost review is:
 
-1. Open the finished armchair story.
+1. Open the finished KAPLA story.
 2. Scroll through the generated plates, timeline, and facts.
 3. Use the Share button.
 4. Open Sources and Technical information.

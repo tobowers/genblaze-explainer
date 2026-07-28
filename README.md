@@ -6,7 +6,7 @@ WTF turns one photo into a source-checked visual history microsite. It identifie
 
 The microsite is the primary output. The video is an optional way to watch the same story.
 
-**Try it:** [live app](https://wtf.assistedeverything.com) · [finished armchair story](https://wtf.assistedeverything.com/?story=a78951200c53) · [public story directory](https://wtf.assistedeverything.com/stories) · [hackathon submission package](docs/SUBMISSION.md)
+**Try it:** [live app](https://wtf.assistedeverything.com) · [finished KAPLA story](https://wtf.assistedeverything.com/?story=d83fa6aad669) · [public story directory](https://wtf.assistedeverything.com/stories) · [hackathon submission package](docs/SUBMISSION.md)
 
 ## Why it can win
 
