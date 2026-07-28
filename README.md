@@ -6,6 +6,8 @@ WTF turns one photo into a source-checked visual history microsite. It identifie
 
 The microsite is the primary output. The video is an optional way to watch the same story.
 
+**Try it:** [live app](https://wtf.assistedeverything.com) · [finished armchair story](https://wtf.assistedeverything.com/?story=a78951200c53) · [public story directory](https://wtf.assistedeverything.com/stories) · [hackathon submission package](docs/SUBMISSION.md)
+
 ## Why it can win
 
 - **Immediately understandable:** take a photo; get the story behind what it is.
@@ -13,6 +15,15 @@ The microsite is the primary output. The video is an optional way to watch the s
 - **Generative media with a point:** story plates and narration make research memorable instead of decorative.
 - **B2 is part of trust:** the source photo, generated images, narration, final video, story JSON, and hash-bound manifests live together in durable storage.
 - **Visible receipts:** the finished microsite shows citations, uncertainty, SHA-256 hashes, and manifest verification.
+
+## Judge map
+
+| Criterion | What to inspect |
+| --- | --- |
+| Real-World Utility | Upload one photo, then watch the first sourced facts appear before the heavier media finishes. |
+| Production Readiness | Persistent async jobs, refresh-safe recovery, confirmation when models disagree, native sharing, and the public directory. |
+| B2 Storage/Data Orchestration | Open a story's Technical information to inspect stored artifacts, SHA-256 hashes, manifest URIs, and verification. |
+| Use of Genblaze | Open the Genblaze pipeline section to see multi-provider inspection, research, parallel image branches, evaluation/retries, narration, ingestion, and manifests. |
 
 ## The demo flow
 
@@ -35,6 +46,21 @@ The microsite is the primary output. The video is an optional way to watch the s
 | FFmpeg | Lightweight, dependable assembly of the optional narrated explainer |
 
 Current provider roles are deliberately cost-shaped: `gpt-4.1-mini` and `gemini-3.6-flash` handle identification and verification; `gpt-image-1-mini` and `gemini-3.1-flash-image` split the reconstruction plates; `tts-1-hd` narrates; and FFmpeg supplies motion without a per-second video-model bill.
+
+```mermaid
+flowchart LR
+    A[One photo] --> B[OpenAI + Gemini inspection]
+    B --> C[Specificity ladder]
+    C --> D[Research + verification]
+    D --> E[Parallel image branches]
+    D --> F[Narration]
+    E --> G[Evaluator + retries]
+    F --> H[FFmpeg mini-film]
+    G --> I[Genblaze manifests]
+    H --> I
+    I --> J[(Backblaze B2)]
+    J --> K[Progressive story microsite]
+```
 
 ## Local setup
 

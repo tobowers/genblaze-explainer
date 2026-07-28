@@ -61,6 +61,9 @@ a { color: inherit; }
 .primary-button:hover { background: var(--orange); }
 .primary-button span { font-size: 24px; }
 .privacy-note, .error-message { margin: 12px 4px 0; text-align: center; color: #8f897e; font: 500 10px var(--font-mono); }
+.finished-story-link { min-height: 42px; margin-top: 5px; color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; text-underline-offset: 4px; }
+.finished-story-link:hover { color: var(--orange); }
+.finished-story-link span { font-size: 15px; line-height: 1; }
 .error-message { color: #b0311f; font-size: 11px; }
 .tape { position: absolute; width: 94px; height: 28px; background: rgba(220,196,133,.7); backdrop-filter: blur(1px); z-index: 2; }
 .tape-one { top: -12px; left: 38px; transform: rotate(-7deg); }

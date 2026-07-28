@@ -17,5 +17,7 @@ test("server-renders the WTF application shell", async () => {
   assert.match(html, /WTF — What&#x27;s This From\?/i);
   assert.match(html, /Everything/);
   assert.match(html, /SNAP IT\. KNOW ITS STORY\./i);
+  assert.match(html, /See a finished story/i);
+  assert.match(html, /story=a78951200c53/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });

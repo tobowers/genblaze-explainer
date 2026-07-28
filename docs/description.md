@@ -1,6 +1,6 @@
 # Backblaze Generative Media Hackathon — WTF Project Brief
 
-_Last verified: July 22, 2026_
+_Last verified: July 28, 2026_
 
 ## Hackathon
 
@@ -94,10 +94,10 @@ instance's owner, chain of custody, serial history, or factory journey.
 3. If the identification is uncertain, the user chooses among candidates or supplies more context.
 4. A research agent gathers reputable sources and creates a fact packet.
 5. A verification step rejects unsupported claims.
-6. The user reviews an editable script and storyboard.
-7. Genblaze orchestrates historical reconstruction imagery, narration, visual story assets, and optional video assembly.
-8. An evaluator checks the finished scenes and retries weak or inconsistent outputs.
-9. WTF publishes the video and a shareable source page.
+6. WTF immediately publishes the identification and first sourced facts as a progressive story preview.
+7. Genblaze orchestrates historical reconstruction imagery and narration in parallel.
+8. An evaluator checks the generated plates and retries weak or inconsistent outputs.
+9. WTF progressively publishes the finished visual microsite, then adds the optional rendered mini-film.
 
 ## Technical Fit
 

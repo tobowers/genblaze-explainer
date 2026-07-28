@@ -652,6 +652,7 @@ export default function Home() {
             <button className="primary-button" onClick={generate}>{file ? "Take me into its story" : "Choose a photo"}<span>→</span></button>
             {error && <p className="error-message" role="alert">{error}</p>}
             <p className="privacy-note">Every finished story joins the public directory.</p>
+            <Link className="finished-story-link" href="/?story=a78951200c53">See a finished story <span>↗</span></Link>
           </div>
           <div className="tape tape-one" /><div className="tape tape-two" />
         </div>
