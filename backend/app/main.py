@@ -40,6 +40,7 @@ JOB_LOCK = threading.RLock()
 JOBS: dict[str, dict[str, Any]] = {}
 GEMINI_INSPECTION_MODEL = os.getenv("WTF_GEMINI_MODEL", "gemini-3.6-flash")
 GEMINI_IMAGE_MODEL = os.getenv("WTF_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+GENBLAZE_MAX_ATTEMPTS = 4
 
 app = FastAPI(title="WTF — What's This From?", version="0.1.0")
 app.add_middleware(
@@ -150,6 +151,13 @@ def json_from_model(text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
+def genblaze_retry_policy() -> Any:
+    """Bound provider retries so transient limits recover without stalling the experience."""
+    from genblaze_core.providers import RetryPolicy
+
+    return RetryPolicy(max_attempts=GENBLAZE_MAX_ATTEMPTS)
+
+
 def genblaze_chat(*, messages: list[dict[str, Any]], system: str) -> dict[str, Any]:
     try:
         from genblaze_openai import chat
@@ -163,6 +171,7 @@ def genblaze_chat(*, messages: list[dict[str, Any]], system: str) -> dict[str, A
         response_format={"type": "json_object"},
         temperature=0.25,
         max_tokens=2800,
+        retry_policy=genblaze_retry_policy(),
     )
     return json_from_model(response.text)
 
@@ -465,6 +474,7 @@ def verifier_chat(*, prompt: str, system: str) -> tuple[dict[str, Any], str, str
                 api_key=google_key,
                 max_tokens=4000,
                 response_mime_type="application/json",
+                retry_policy=genblaze_retry_policy(),
             )
             return json_from_model(response.text), "Google", model
         except Exception:
@@ -882,56 +892,15 @@ checks (object with subject_match, period_plausible, no_text_or_logos, and visua
     return result
 
 
-class GoogleFlashImageProvider:
-    """Factory for a current Google image provider that participates in Genblaze Pipelines."""
+def google_image_provider(output_dir: Path) -> Any:
+    """Create Genblaze's native Gemini image provider with the app's credentials."""
+    from genblaze_google import GeminiImageProvider
 
-    @staticmethod
-    def create(output_dir: Path) -> Any:
-        from genblaze_core import Asset
-        from genblaze_core.providers import SyncProvider
-        from google import genai
-        from google.genai import types
-
-        api_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
-
-        class Provider(SyncProvider):
-            name = "google-gemini-image"
-
-            def generate(self, step: Any, config: Any = None) -> Any:
-                del config
-                client = genai.Client(api_key=api_key)
-                try:
-                    response = client.models.generate_content(
-                        model=step.model,
-                        contents=step.prompt,
-                        config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
-                    )
-                    output_dir.mkdir(parents=True, exist_ok=True)
-                    for index, part in enumerate(response.parts or []):
-                        inline = getattr(part, "inline_data", None)
-                        if not inline or not inline.data:
-                            continue
-                        media_type = inline.mime_type or "image/png"
-                        extension = ".png" if "png" in media_type else ".jpg"
-                        path = output_dir / f"{step.step_id}_{index}{extension}"
-                        path.write_bytes(inline.data)
-                        step.assets.append(
-                            Asset(
-                                url=path.resolve().as_uri(),
-                                media_type=media_type,
-                                sha256=sha256_file(path),
-                                size_bytes=path.stat().st_size,
-                            )
-                        )
-                finally:
-                    close = getattr(client, "close", None)
-                    if callable(close):
-                        close()
-                if not step.assets:
-                    raise RuntimeError("Google Flash Image returned no image asset")
-                return step
-
-        return Provider()
+    return GeminiImageProvider(
+        api_key=os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"),
+        output_dir=output_dir,
+        retry_policy=genblaze_retry_policy(),
+    )
 
 
 def generate_story_plate(
@@ -976,7 +945,7 @@ def generate_story_plate(
         )
         if use_google:
             return pipeline.step(
-                GoogleFlashImageProvider.create(attempt_dir),
+                google_image_provider(attempt_dir),
                 model=generation_model,
                 prompt=prompt,
                 modality=Modality.IMAGE,
