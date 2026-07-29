@@ -100,8 +100,11 @@ ssh -A 77.42.94.55 'sudo docker logs --tail 200 api-yfkmxp8bz6q7qq5y5es2us76'
 
 ## Verification Snapshot
 
-- Deployed and verified: 2026-07-28 (submission release, public directory, native sharing, progressive story reveal, and current Gemini models)
+- Deployed and verified: 2026-07-29 (Genblaze reliability release)
 - Health response: `{"ok":true,"genblaze":true,"storage":"backblaze-b2","ffmpeg":true}`
+- Runtime SDKs: `genblaze-core 0.3.8`, `genblaze-openai 0.3.4`, `genblaze-google 0.3.4`, and `genblaze-s3 0.3.6`
+- Google reconstruction plates use Genblaze's native `GeminiImageProvider`; OpenAI and Google chat calls and image-provider operations use a bounded four-attempt retry policy.
+- Production validation: all seven backend tests passed inside the rebuilt API container. The 390×844 mobile browser check found no horizontal overflow, all five story images loaded, the MP4 reached `readyState=4`, both Share actions rendered, and browser diagnostics were empty.
 - Restart verification: all three containers returned running/healthy and the generated story remained available from the named volume.
 - Homepage judge path: the upload card links directly to the finished KAPLA story.
 - Production story smoke: `d83fa6aad669`, “Kapla Wooden Building Blocks”
