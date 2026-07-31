@@ -100,17 +100,18 @@ ssh -A 77.42.94.55 'sudo docker logs --tail 200 api-yfkmxp8bz6q7qq5y5es2us76'
 
 ## Verification Snapshot
 
-- Deployed and verified: 2026-07-29 (Genblaze reliability release)
+- Deployed and verified: 2026-07-31 (judge-facing story curation)
 - Health response: `{"ok":true,"genblaze":true,"storage":"backblaze-b2","ffmpeg":true}`
 - Runtime SDKs: `genblaze-core 0.3.8`, `genblaze-openai 0.3.4`, `genblaze-google 0.3.4`, and `genblaze-s3 0.3.6`
 - Google reconstruction plates use Genblaze's native `GeminiImageProvider`; OpenAI and Google chat calls and image-provider operations use a bounded four-attempt retry policy.
-- Production validation: all seven backend tests passed inside the rebuilt API container. The 390×844 mobile browser check found no horizontal overflow, all five story images loaded, the MP4 reached `readyState=4`, both Share actions rendered, and browser diagnostics were empty.
+- Production validation: all eight backend tests passed inside the rebuilt API container. The 390×844 mobile browser check found no horizontal overflow, all five story images loaded, the MP4 reached `readyState=4`, both Share actions rendered, and browser diagnostics were empty.
 - Restart verification: all three containers returned running/healthy and the generated story remained available from the named volume.
 - Homepage judge path: the upload card links directly to the finished KAPLA story.
 - Production story smoke: `d83fa6aad669`, “Kapla Wooden Building Blocks”
 - Story URL: `https://wtf.assistedeverything.com/?story=d83fa6aad669`
 - Current workflow: OpenAI + Google build a most-specific-to-broadest conceptual subject ladder, prefer a credible exact work/product/variant over a broader vote, widen only when source review requires it, and ask for user confirmation on genuine disagreement. The UI then reveals the first safe identification, verified facts, timeline, source titles, individual visual plates, and narration as each becomes available. It finally assembles the local FFmpeg video, persists live job events, and publishes every finished story to the public directory.
 - Completed story pages offer standard native sharing from the header and story introduction, with a copy-link fallback when the Web Share API is unavailable.
+- The public directory excludes legacy story `d47b30fce7a5` from its listing because its subject scope predates the specificity ladder. Its direct record remains available, preserving the durable story and provenance artifacts.
 - Browser verification: the deployed homepage exposed the finished-story judge path and had no horizontal overflow at a 390×844 iPhone 12 viewport. The completed story showed both Share actions, the plain `Technical information` heading, its generated media, and no mobile horizontal overflow.
 
 ### Multi-provider production smoke
