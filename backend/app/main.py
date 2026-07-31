@@ -41,6 +41,11 @@ JOBS: dict[str, dict[str, Any]] = {}
 GEMINI_INSPECTION_MODEL = os.getenv("WTF_GEMINI_MODEL", "gemini-3.6-flash")
 GEMINI_IMAGE_MODEL = os.getenv("WTF_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
 GENBLAZE_MAX_ATTEMPTS = 4
+HIDDEN_DIRECTORY_STORY_IDS = {
+    story_id.strip()
+    for story_id in os.getenv("WTF_HIDDEN_DIRECTORY_STORY_IDS", "d47b30fce7a5").split(",")
+    if story_id.strip()
+}
 
 app = FastAPI(title="WTF — What's This From?", version="0.1.0")
 app.add_middleware(
@@ -1224,6 +1229,8 @@ def story_summary(story: dict[str, Any]) -> dict[str, Any]:
 def list_stories() -> dict[str, Any]:
     stories: list[dict[str, Any]] = []
     for record in GENERATED.glob("*/story.json"):
+        if record.parent.name in HIDDEN_DIRECTORY_STORY_IDS:
+            continue
         try:
             story = json.loads(record.read_text(encoding="utf-8"))
             stories.append(story_summary(story))

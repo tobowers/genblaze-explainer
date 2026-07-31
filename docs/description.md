@@ -71,7 +71,7 @@ People encounter unfamiliar objects and places constantly, but conventional visu
 
 ### The product
 
-WTF transforms a photograph into a rich, sourced visual story page containing generated historical reconstruction plates, a timeline, interesting facts, citations, and generation provenance. A narrated 45–60 second explainer is available inside the page as an optional way to watch the story rather than the product's only or primary output.
+WTF transforms a photograph into a rich, sourced visual story page containing generated historical reconstruction plates, a timeline, interesting facts, citations, and generation provenance. A narrated 45–60 second mini-documentary brings the same story to life inside the page, while the microsite remains the primary output.
 
 The initial product should focus on:
 
@@ -97,7 +97,7 @@ instance's owner, chain of custody, serial history, or factory journey.
 6. WTF immediately publishes the identification and first sourced facts as a progressive story preview.
 7. Genblaze orchestrates historical reconstruction imagery and narration in parallel.
 8. An evaluator checks the generated plates and retries weak or inconsistent outputs.
-9. WTF progressively publishes the finished visual microsite, then adds the optional rendered mini-film.
+9. WTF progressively publishes the finished visual microsite, then adds the rendered mini-film.
 
 ## Technical Fit
 

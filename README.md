@@ -4,7 +4,7 @@
 
 WTF turns one photo into a source-checked visual history microsite. It identifies the most specific defensible conceptual subject without inventing the photographed physical instance's personal provenance, researches that scope, creates editorial historical reconstructions, narrates a compact explainer, and keeps a verifiable receipt for every artifact.
 
-The microsite is the primary output. The video is an optional way to watch the same story.
+The microsite is the primary output. The mini-documentary is its cinematic companion.
 
 **Try it:** [live app](https://wtf.assistedeverything.com) · [finished KAPLA story](https://wtf.assistedeverything.com/?story=d83fa6aad669) · [public story directory](https://wtf.assistedeverything.com/stories) · [hackathon submission package](docs/SUBMISSION.md)
 
@@ -32,7 +32,7 @@ The microsite is the primary output. The video is an optional way to watch the s
 3. If they disagree, the user confirms the subject before expensive media generation begins.
 4. WTF researches the narrowest supportable rung, widening only when the available evidence requires it.
 5. Genblaze fans out four labeled reconstruction branches across OpenAI and Google, evaluates each result, and retries weak plates while narration runs in parallel.
-6. The app publishes a visual story with a timeline, citations, provenance, and an optional zero-generative-video-cost FFmpeg mini-documentary.
+6. The app publishes a visual story with a timeline, citations, provenance, and a zero-generative-video-cost FFmpeg mini-documentary.
 7. Every finished story joins the public story directory.
 
 ## Stack
@@ -43,7 +43,7 @@ The microsite is the primary output. The video is an optional way to watch the s
 | `backend/` | FastAPI pipeline, research, rendering, and story API |
 | Genblaze | Multi-provider workflow, `AgentLoop` evaluation/retries, parallel media branches, ingestion, and manifests |
 | Backblaze B2 | Durable originals, generated media, JSON records, and provenance manifests |
-| FFmpeg | Lightweight, dependable assembly of the optional narrated explainer |
+| FFmpeg | Lightweight, dependable assembly of the narrated mini-documentary |
 
 Current provider roles are deliberately cost-shaped: `gpt-4.1-mini` and `gemini-3.6-flash` handle identification and verification; `gpt-image-1-mini` and `gemini-3.1-flash-image` split the reconstruction plates; `tts-1-hd` narrates; and FFmpeg supplies motion without a per-second video-model bill.
 

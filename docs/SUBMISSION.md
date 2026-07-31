@@ -21,7 +21,7 @@ Take one photo and turn the ordinary thing in front of you into a beautiful, sou
 
 ## Short pitch
 
-WTF turns a photo of an object or place into a source-checked visual history microsite. It identifies the most specific conceptual subject the image can support, researches its history, generates labeled historical reconstructions, publishes a timeline and memorable facts, and optionally renders a narrated mini-film. Every source asset, generated artifact, research receipt, and provenance manifest is durably stored through Genblaze on Backblaze B2.
+WTF turns a photo of an object or place into a source-checked visual history microsite. It identifies the most specific conceptual subject the image can support, researches its history, generates labeled historical reconstructions, publishes a timeline and memorable facts, and renders a narrated mini-film. Every source asset, generated artifact, research receipt, and provenance manifest is durably stored through Genblaze on Backblaze B2.
 
 ## What we built
 
@@ -31,13 +31,13 @@ WTF gives that moment of curiosity somewhere rewarding to go.
 
 Take or upload one photo. WTF uses two independent vision reads to find the narrowest conceptual subject the evidence supports. If they agree, the experience moves immediately into research. If they disagree, the user chooses the right subject before the expensive media work begins.
 
-Useful information appears progressively. The identification and first sourced facts arrive first. Generated historical plates, narration, and the optional film join the page as they finish. The primary result is a polished, shareable microsite with:
+Useful information appears progressively. The identification and first sourced facts arrive first. Generated historical plates, narration, and the film join the page as they finish. The primary result is a polished, shareable microsite with:
 
 - a clear subject and visual story;
 - labeled generated historical reconstructions;
 - a timeline and memorable facts;
 - linked research sources;
-- an optional narrated mini-film;
+- a narrated mini-film;
 - native sharing and a permanent public URL; and
 - technical information containing model receipts, SHA-256 hashes, and manifest verification.
 
@@ -128,7 +128,7 @@ The prepared demo is approximately 2 minutes 30 seconds:
 
 1. **Human hook:** ordinary surroundings are full of discoverable stories.
 2. **Immediate value:** upload one photo and see identification plus sourced facts first.
-3. **Finished result:** tour the KAPLA visual essay, timeline, facts, and optional film.
+3. **Finished result:** tour the KAPLA visual essay, timeline, facts, and film.
 4. **Keep and share:** show the native share action and public directory.
 5. **Genblaze:** show multi-provider orchestration, parallel branches, evaluation, and retries.
 6. **B2:** show the durable artifact ledger, hashes, manifests, and public delivery.

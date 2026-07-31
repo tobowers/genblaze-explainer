@@ -395,7 +395,7 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
           <video controls playsInline preload="metadata" poster={story.photo_url} src={story.video_url}>
             Your browser does not support video playback.
           </video>
-          <div className="video-stamp">OPTIONAL MINI-DOCUMENTARY · GENERATED WITH GENBLAZE</div>
+          <div className="video-stamp">MINI-DOCUMENTARY · GENERATED WITH GENBLAZE</div>
         </div> : <div className="audio-shell">
           <div><span>WTF</span><p>THE AUDIO STORY</p></div>
           <audio controls preload="metadata" src={story.audio_url || undefined}>Your browser does not support audio playback.</audio>
