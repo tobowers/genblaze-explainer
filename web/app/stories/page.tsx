@@ -10,8 +10,7 @@ type StorySummary = {
 
 function apiBase() {
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-  if (typeof window !== "undefined" && window.location.hostname !== "localhost") return window.location.origin;
-  return "http://localhost:8000";
+  return "";
 }
 
 export default function StoryDirectory() {

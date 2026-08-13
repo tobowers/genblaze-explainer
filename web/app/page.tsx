@@ -98,8 +98,7 @@ type Story = {
 
 function apiBase() {
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-  if (typeof window !== "undefined" && window.location.hostname !== "localhost") return window.location.origin;
-  return "http://localhost:8000";
+  return "";
 }
 const stageNames: Record<string, string> = {
   job: "Starting the workflow", identify: "Looking closely", research: "Checking the record",
@@ -244,8 +243,8 @@ function ProgressiveStoryView({
             <div><p className="kicker">LISTEN NOW</p><h3>The narration is ready before the film.</h3></div>
             <audio controls preload="metadata" src={previewStory.audio_url}>Your browser does not support audio playback.</audio>
           </> : <>
-            <div><p className="kicker">COMING NEXT</p><h3>Narration, then the finished mini-film.</h3></div>
-            <p>The story stays readable while the heavier media finishes in the background.</p>
+            <div><p className="kicker">COMING NEXT</p><h3>Your narrated visual story.</h3></div>
+            <p>The page stays useful while the pictures and narration are created.</p>
           </>}
         </div>
       </section>
@@ -395,7 +394,7 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
           <video controls playsInline preload="metadata" poster={story.photo_url} src={story.video_url}>
             Your browser does not support video playback.
           </video>
-          <div className="video-stamp">MINI-DOCUMENTARY · GENERATED WITH GENBLAZE</div>
+          <div className="video-stamp">MINI-DOCUMENTARY</div>
         </div> : <div className="audio-shell">
           <div><span>WTF</span><p>THE AUDIO STORY</p></div>
           <audio controls preload="metadata" src={story.audio_url || undefined}>Your browser does not support audio playback.</audio>
@@ -436,7 +435,7 @@ function StoryView({ story, onReset }: { story: Story; onReset: () => void }) {
         </div>
         {story.pipeline && <div className="pipeline-inspector">
           <div className="pipeline-title">
-            <div><p className="kicker">GENBLAZE PIPELINE</p><h3>Generation workflow</h3></div>
+            <div><p className="kicker">GENERATION PIPELINE</p><h3>Generation workflow</h3></div>
             <span>{story.pipeline.identification_candidates.length} visual reads · {story.pipeline.story_evaluations.length} script check{story.pipeline.story_evaluations.length === 1 ? "" : "s"}</span>
           </div>
           <div className="pipeline-grid">
@@ -479,8 +478,6 @@ export default function Home() {
   const [story, setStory] = useState<Story | null>(null);
   const [job, setJob] = useState<StoryJob | null>(null);
   const [error, setError] = useState("");
-  const jobId = job?.id;
-  const jobStatus = job?.status;
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("story");
@@ -493,44 +490,6 @@ export default function Home() {
       .then((data: Story) => { setStory(data); setStatus("done"); })
       .catch((reason) => { setError(reason.message); setStatus("error"); });
   }, []);
-
-  useEffect(() => {
-    if (!jobId || !jobStatus || !["queued", "identifying", "generating"].includes(jobStatus)) return;
-    let active = true;
-    let checking = false;
-    let timer = 0;
-    const poll = async () => {
-      if (checking) return;
-      checking = true;
-      try {
-        const response = await fetch(`${apiBase()}/api/story-jobs/${jobId}`, { cache: "no-store" });
-        const next = await response.json() as StoryJob;
-        if (!response.ok) throw new Error((next as StoryJob & { detail?: string }).detail || "The workflow could not be checked.");
-        if (!active) return;
-        if (next.status === "complete") {
-          const storyResponse = await fetch(`${apiBase()}/api/stories/${next.id}`, { cache: "no-store" });
-          if (!storyResponse.ok) throw new Error("The finished story could not be loaded.");
-          const finished = await storyResponse.json() as Story;
-          if (!active) return;
-          window.clearInterval(timer);
-          setStory(finished); setStatus("done"); setJob(next); setError("");
-          window.history.replaceState({}, "", `/?story=${finished.id}`);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } else if (next.status === "error") {
-          setError(next.error || "The story workflow stopped."); setStatus("error"); setJob(next);
-        } else {
-          setJob(next); setError("");
-        }
-      } catch {
-        if (active) setError("Still finishing your story — reconnecting automatically…");
-      } finally {
-        checking = false;
-      }
-    };
-    timer = window.setInterval(() => { void poll(); }, 1100);
-    void poll();
-    return () => { active = false; window.clearInterval(timer); };
-  }, [jobId, jobStatus]);
 
   const objectUrl = useMemo(() => preview, [preview]);
   useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
@@ -568,33 +527,43 @@ export default function Home() {
   const generate = async () => {
     if (!file) { inputRef.current?.click(); return; }
     setStatus("working");
-    setJob(null);
+    const localId = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+    const startedAt = new Date().toISOString();
+    const stages = [
+      ["identify", "Looking closely at the most specific visible clues."],
+      ["research", "Opening the historical record and checking sources."],
+      ["story", "Turning the evidence into a story worth remembering."],
+      ["plates", "Reconstructing the moments behind the object."],
+      ["narration", "Recording the narrated visual story."],
+      ["publish", "Publishing the page and its durable B2 record."],
+    ];
+    setJob({ id: localId, status: "generating", candidates: [], events: [{ id: 1, time: startedAt, stage: "job", state: "complete", message: "Your photo is in. The story has started." }] });
     setError("");
     const body = new FormData();
     body.append("image", file);
     body.append("context", context);
+    let stageIndex = 0;
+    const timer = window.setInterval(() => {
+      const next = stages[Math.min(stageIndex, stages.length - 1)];
+      stageIndex += 1;
+      setJob((current) => current ? { ...current, events: [...current.events, { id: current.events.length + 1, time: new Date().toISOString(), stage: next[0], state: "working", message: next[1] }] } : current);
+    }, 6500);
     try {
-      const response = await fetch(`${apiBase()}/api/story-jobs`, { method: "POST", body });
+      const response = await fetch(`${apiBase()}/api/stories`, { method: "POST", body });
       const data = await response.json().catch(() => ({ detail: "The story service returned an unreadable response." }));
       if (!response.ok) throw new Error(data.detail || "The story could not be generated.");
-      setJob(data as StoryJob);
+      const finished = data as Story;
+      setStory(finished);
+      setStatus("done");
+      setJob(null);
+      window.history.replaceState({}, "", `/?story=${finished.id}`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The story could not be generated.");
       setStatus("error");
+    } finally {
+      window.clearInterval(timer);
     }
-  };
-
-  const confirmCandidate = async (candidateIndex: number) => {
-    if (!job) return;
-    setError("");
-    try {
-      const response = await fetch(`${apiBase()}/api/story-jobs/${job.id}/confirm`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ candidate_index: candidateIndex }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "That choice could not be saved.");
-      setJob(data as StoryJob);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "That choice could not be saved."); }
   };
 
   const reset = () => {
@@ -603,13 +572,13 @@ export default function Home() {
   };
 
   if (story && status === "done") return <StoryView story={story} onReset={reset} />;
-  if (status === "working") return <ProgressiveStoryView job={job} photoUrl={preview} error={error} onConfirm={confirmCandidate} onReset={reset} />;
+  if (status === "working") return <ProgressiveStoryView job={job} photoUrl={preview} error={error} onConfirm={async () => {}} onReset={reset} />;
 
   return (
     <main className="landing">
       <header className="topbar">
         <Link className="brand" href="/"><span>WTF</span><small>WHAT&apos;S THIS FROM?</small></Link>
-        <div className="top-links"><Link href="/stories">Story directory</Link><div className="nav-note"><i /> Powered by Genblaze + Backblaze B2</div></div>
+        <div className="top-links"><Link href="/stories">Story directory</Link><div className="nav-note"><i /> Built on ChatGPT Sites + Backblaze B2</div></div>
       </header>
 
       <section className="hero">
@@ -661,7 +630,7 @@ export default function Home() {
       <section className="promise-strip">
         <div><span>01</span><p><strong>Satisfy the question</strong>Turn “what is that?” into a story you&apos;ll actually remember.</p></div>
         <div><span>02</span><p><strong>Travel through time</strong>See the moments, makers, and ideas that brought it into your world.</p></div>
-        <div><span>03</span><p><strong>Share the discovery</strong>Walk away with a beautiful story and mini-film worth sending to someone.</p></div>
+        <div><span>03</span><p><strong>Share the discovery</strong>Walk away with a beautiful narrated story worth sending to someone.</p></div>
       </section>
 
       <section className="example-section">

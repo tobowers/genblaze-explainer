@@ -4,7 +4,9 @@
 
 WTF turns one photo into a source-checked visual history microsite. It identifies the most specific defensible conceptual subject without inventing the photographed physical instance's personal provenance, researches that scope, creates editorial historical reconstructions, narrates a compact explainer, and keeps a verifiable receipt for every artifact.
 
-The microsite is the primary output. The mini-documentary is its cinematic companion.
+The microsite is the primary output. A narrated visual story is its cinematic companion.
+
+> **Current production architecture:** the app now runs entirely on ChatGPT Sites with Worker-compatible TypeScript server routes and direct Backblaze B2 storage. It no longer needs the Python/FFmpeg service on Hetzner. See [docs/sites-architecture.md](docs/sites-architecture.md). The sections below preserve the original hackathon implementation and judging record.
 
 **Try it:** [live app](https://wtf.assistedeverything.com) · [finished KAPLA story](https://wtf.assistedeverything.com/?story=d83fa6aad669) · [public story directory](https://wtf.assistedeverything.com/stories) · [hackathon submission package](docs/SUBMISSION.md)
 

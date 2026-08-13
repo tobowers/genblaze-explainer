@@ -1,9 +1,43 @@
-import { assetUrl, authorizeB2, chatJson, generatePlate, generateSpeech, toProvenance, uploadB2, wikipediaResearch } from "../_lib/wtf";
+import { assetUrl, authorizeB2, chatJson, downloadB2, generatePlate, generateSpeech, listB2Files, toProvenance, uploadB2, wikipediaResearch } from "../_lib/wtf";
 
 export const runtime = "edge";
 
 const MAX_UPLOAD = 12 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export async function GET() {
+  try {
+    const auth = await authorizeB2();
+    const files = await listB2Files(auth, "wtf/", 250);
+    const storyFiles = files
+      .filter((file) => file.fileName.endsWith("/story.json"))
+      .sort((a, b) => (b.uploadTimestamp || 0) - (a.uploadTimestamp || 0))
+      .slice(0, 60);
+    const stories = (await Promise.all(storyFiles.map(async (file) => {
+      const response = await downloadB2(auth, file.fileName);
+      if (!response.ok) return null;
+      const story = await response.json() as Record<string, unknown>;
+      const plates = story.visual_plates as Array<{ url?: string }> | undefined;
+      const identification = story.identification as { confidence?: number } | undefined;
+      return {
+        id: story.id,
+        title: story.title,
+        dek: story.dek,
+        category: story.category,
+        era: story.era,
+        style: story.style,
+        created_at: story.created_at || (file.uploadTimestamp ? new Date(file.uploadTimestamp).toISOString() : undefined),
+        photo_url: story.photo_url,
+        plate_url: plates?.[0]?.url || story.photo_url,
+        confidence: identification?.confidence || 0,
+      };
+    }))).filter(Boolean);
+    return Response.json({ stories }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("story directory failed", error);
+    return Response.json({ detail: error instanceof Error ? error.message : "The directory could not be loaded." }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -28,7 +62,7 @@ export async function POST(request: Request) {
     if (!sources.length) throw new Error("No reliable reference sources were found for this object.");
 
     const story = await chatJson([
-      { role: "user", content: `Create a cinematic, source-grounded 45–60 second mini-documentary about the most specific rung in identification.subject_ladder that the supplied sources can support. Start at the first rung and widen only if necessary. Preserve exact books, works, products, variants, models, and places; do not replace them with a broad category or a contextual badge, club, retailer, or edition. Never claim the photographed physical instance's custody or manufacturing journey. Every historical claim must be supported by the supplied excerpts. Return JSON only with title (max 8 words), dek (max 22 words), category (a compact label for the selected subject, not a broader replacement), era, style (nullable), resolved_subject, narration (115–145 words), timeline (exactly 4 objects with year, label, detail), facts (exactly 3 short strings), visuals (exactly 2 objects with label, caption max 16 words, alt, prompt), and verification_note (one sentence explaining the selected conceptual scope and source checking). Each visual prompt describes a landscape historical reconstruction without text or logos.\n\nFACT PACKET:\n${JSON.stringify({ identification, sources })}` },
+      { role: "user", content: `Create a cinematic, source-grounded 45–60 second narrated visual story about the most specific rung in identification.subject_ladder that the supplied sources can support. Start at the first rung and widen only if necessary. Preserve exact books, works, products, variants, models, and places; do not replace them with a broad category or a contextual badge, club, retailer, or edition. Never claim the photographed physical instance's custody or manufacturing journey. Every historical claim must be supported by the supplied excerpts. Return JSON only with title (max 8 words), dek (max 22 words), category (a compact label for the selected subject, not a broader replacement), era, style (nullable), resolved_subject, narration (115–145 words), timeline (exactly 4 objects with year, label, detail), facts (exactly 3 short strings), visuals (exactly 2 objects with label, caption max 16 words, alt, prompt), and verification_note (one sentence explaining the selected conceptual scope and source checking). Each visual prompt describes a landscape historical reconstruction without text or logos.\n\nFACT PACKET:\n${JSON.stringify({ identification, sources })}` },
     ], "You are a rigorous museum storyteller. Accuracy and narrative momentum matter equally.") as Record<string, unknown>;
 
     const auth = await authorizeB2();
@@ -60,6 +94,7 @@ export async function POST(request: Request) {
     });
     const publicStory = {
       id: storyId,
+      created_at: new Date().toISOString(),
       title: story.title,
       dek: story.dek,
       category: story.category,
@@ -75,6 +110,7 @@ export async function POST(request: Request) {
       audio_url: speechResult ? assetUrl(request, speechResult.key) : null,
       visual_plates: visualPlates,
       storage: "Backblaze B2 · wtf-hackathon",
+      published: true,
       identification,
       provenance: {
         photo: toProvenance(photoAsset, request),

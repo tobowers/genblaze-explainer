@@ -6,6 +6,11 @@ type B2Auth = {
   bucketName: string;
 };
 
+type B2File = {
+  fileName: string;
+  uploadTimestamp?: number;
+};
+
 export type StoredAsset = {
   key: string;
   contentType: string;
@@ -39,18 +44,29 @@ async function expectJson(response: Response, label: string) {
 
 export async function authorizeB2(): Promise<B2Auth> {
   const keyId = required("B2_KEY_ID");
-  const applicationKey = required("B2_APP_KEY");
+  const applicationKey = process.env.B2_APP_KEY || required("B2_APPLICATION_KEY");
   const response = await fetch("https://api.backblazeb2.com/b2api/v4/b2_authorize_account", {
     headers: { Authorization: `Basic ${btoa(`${keyId}:${applicationKey}`)}` },
   });
   const payload = await expectJson(response, "Backblaze authorization") as {
+    accountId: string;
     authorizationToken: string;
     apiInfo: { storageApi: { apiUrl: string; downloadUrl: string; allowed: { buckets: Array<{ id: string; name: string }> | null } } };
   };
   const storage = payload.apiInfo.storageApi;
   const configuredBucket = required("B2_BUCKET");
-  const bucket = storage.allowed.buckets?.find((item) => item.name === configuredBucket) || storage.allowed.buckets?.[0];
-  if (!bucket) throw new Error("The Backblaze key is not restricted to the configured bucket.");
+  let bucket = storage.allowed.buckets?.find((item) => item.name === configuredBucket) || storage.allowed.buckets?.[0];
+  if (!bucket) {
+    const bucketResponse = await fetch(`${storage.apiUrl}/b2api/v4/b2_list_buckets`, {
+      method: "POST",
+      headers: { Authorization: payload.authorizationToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId: payload.accountId, bucketName: configuredBucket }),
+    });
+    const bucketPayload = await expectJson(bucketResponse, "Backblaze bucket lookup") as { buckets?: Array<{ bucketId: string; bucketName: string }> };
+    const found = bucketPayload.buckets?.find((item) => item.bucketName === configuredBucket);
+    if (found) bucket = { id: found.bucketId, name: found.bucketName };
+  }
+  if (!bucket) throw new Error(`Backblaze bucket not found: ${configuredBucket}`);
   return {
     authorizationToken: payload.authorizationToken,
     apiUrl: storage.apiUrl,
@@ -58,6 +74,16 @@ export async function authorizeB2(): Promise<B2Auth> {
     bucketId: bucket.id,
     bucketName: bucket.name,
   };
+}
+
+export async function listB2Files(auth: B2Auth, prefix: string, maxFileCount = 100): Promise<B2File[]> {
+  const response = await fetch(`${auth.apiUrl}/b2api/v4/b2_list_file_names`, {
+    method: "POST",
+    headers: { Authorization: auth.authorizationToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ bucketId: auth.bucketId, prefix, maxFileCount }),
+  });
+  const payload = await expectJson(response, "Backblaze story directory") as { files?: B2File[] };
+  return payload.files || [];
 }
 
 export async function uploadB2(auth: B2Auth, key: string, bytes: Uint8Array, contentType: string, storyId: string): Promise<StoredAsset> {

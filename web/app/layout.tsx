@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase,
     title: "WTF — What's This From?",
-    description: "Snap an object. Get its source-checked visual story and mini-documentary.",
+    description: "Snap an object. Get its source-checked narrated visual story.",
     icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
     openGraph: {
       title: "WTF — What's This From?",
